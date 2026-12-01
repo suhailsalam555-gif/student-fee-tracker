@@ -1336,34 +1336,34 @@
         ctx.fillText('Received with thanks towards course fee.', 52, footY + 10);
       }
 
-      // Official Company Round Seal (transparent ink stamp)
+      // Official Company Round Seal (centered directly above Authorized Signatory)
       const sealCanvas = await loadSealCanvas();
       if (sealCanvas) {
         ctx.save();
         ctx.globalAlpha = 0.92;
-        const sealH = 160;
+        const sealH = 136;
         const sealW = sealH * (sealCanvas.width / sealCanvas.height);
-        ctx.translate(475, 958);
+        ctx.translate(W - 171, 920);
         ctx.rotate(-0.07);
         ctx.drawImage(sealCanvas, -sealW / 2, -sealH / 2, sealW, sealH);
         ctx.restore();
       }
 
-      // Right Signature Line
+      // Right Signature Line (directly below the seal)
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(W - 280, 968);
-      ctx.lineTo(W - 52, 968);
+      ctx.moveTo(W - 290, 988);
+      ctx.lineTo(W - 52, 988);
       ctx.stroke();
 
-      ctx.textAlign = 'right';
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('Authorized Signatory', W - 52, 992);
+      ctx.fillText('Authorized Signatory', W - 171, 1010);
       ctx.fillStyle = '#64748b';
       ctx.font = '600 13px sans-serif';
-      ctx.fillText('ROUTE UPSKILL ACADEMY • KOZHIKODE', W - 52, 1014);
+      ctx.fillText('ROUTE UPSKILL ACADEMY • KOZHIKODE', W - 171, 1030);
 
       // Bottom Note
       ctx.strokeStyle = '#e2e8f0';
