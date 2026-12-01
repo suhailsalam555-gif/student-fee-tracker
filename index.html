@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Fee Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand small { color: #94a3b8; font-size: 12px; display: block; }
+
+    .today-pill {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; flex-wrap: wrap;
+    }
+    .today-pill span strong { color: #34d399; }
+
+    .container { max-width: 1240px; margin: 18px auto 40px; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #cbd5e1; }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .grid-2 {
+      display: grid; grid-template-columns: 0.95fr 1.2fr; gap: 18px; align-items: start;
+    }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+    }
+    .card-title {
+      margin: 0 0 12px; font-size: 16px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
+
+    input[type="text"], input[type="number"], input[type="date"], input[type="tel"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .student-list {
+      margin-top: 12px; max-height: 540px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 10px;
+    }
+    .student-item {
+      padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      transition: background 0.12s;
+    }
+    .student-item:last-child { border-bottom: none; }
+    .student-item:hover { background: #f8fafc; }
+    .student-item.selected { background: var(--primary-soft); border-left: 4px solid var(--primary); }
+    .student-name { font-weight: 600; font-size: 14px; }
+    .student-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+    }
+    .badge-ok { background: var(--green-soft); color: var(--green); }
+    .badge-check { background: var(--amber-soft); color: var(--amber); }
+    .badge-none { background: var(--red-soft); color: var(--red); }
+    .badge-course { background: var(--purple-soft); color: var(--purple); }
+
+    .selected-header {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .stat-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .stat-mini {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; text-align: center;
+    }
+    .stat-mini small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .stat-mini strong { display: block; font-size: 16px; margin-top: 2px; }
+
+    .months-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px;
+    }
+    @media (max-width: 520px) { .months-grid { grid-template-columns: repeat(3, 1fr); } }
+    .month-box {
+      border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+      background: var(--surface-2); font-size: 12px;
+    }
+    .month-box.paid { background: var(--green-soft); border-color: #a7f3d0; }
+    .month-box .m-name { font-weight: 700; color: var(--muted); font-size: 11px; }
+    .month-box.paid .m-name { color: var(--green); }
+    .month-box .m-amt { font-weight: 700; margin-top: 2px; }
+    .month-box .m-dt { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+    .field label {
+      display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+      margin-bottom: 5px; text-transform: uppercase;
+    }
+    .quick-pills { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+    .quick-btn {
+      border: 1px solid var(--border); background: var(--surface-2);
+      border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .quick-btn:hover { background: #e2e8f0; }
+
+    .summary-box {
+      background: #0f172a; color: #fff; border-radius: 10px; padding: 14px;
+      margin: 14px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;
+    }
+    .summary-box small { color: #94a3b8; display: block; font-size: 11px; }
+    .summary-box strong { font-size: 17px; display: block; margin-top: 2px; }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 11px 18px; font-weight: 700;
+      font-size: 14px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 700px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+    }
+    .kpi small { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .kpi .val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      background: var(--surface-2); color: var(--muted); font-weight: 700;
+      font-size: 12px; text-transform: uppercase;
+    }
+    .table-wrap { overflow-x: auto; }
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); z-index: 100;
+    }
+    .toast.success { border-left: 4px solid #10b981; }
+    .toast.error { border-left: 4px solid #ef4444; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: #fff; border-radius: 14px; max-width: 480px; width: 100%;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .receipt-box {
+      background: var(--surface-2); border: 1px dashed #cbd5e1;
+      border-radius: 10px; padding: 14px; font-size: 13px; margin: 12px 0;
+    }
+    .receipt-row { display: flex; justify-content: space-between; padding: 4px 0; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">₹</div>
+        <div>
+          <h1>Student Fee Tracker</h1>
+          <small id="modeLabel">Staff Fee Collection &bull; Balance &amp; WhatsApp Receipt</small>
+        </div>
+      </div>
+      <div class="today-pill">
+        <span>Today: <strong id="topTodayTotal">₹0</strong></span>
+        <span>UPI: <strong id="topTodayUpi">₹0</strong></span>
+        <span>Cash: <strong id="topTodayCash">₹0</strong></span>
+        <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="loadData()">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('collect', this)">Collect Fee</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">Today &amp; Recent Payments</button>
+      <button class="tab-btn" onclick="switchTab('students', this)">All Students &amp; Course Fees</button>
+    </div>
+
+    <!-- TAB 1: COLLECT FEE -->
+    <section id="tab-collect">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>1. Select Student</span>
+            <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="openAddStudentModal()">+ Add Student</button>
+          </div>
+          <div class="chips" id="collectCourseChips"></div>
+          <input type="text" id="studentSearch" placeholder="Search Name or Roll No (e.g. Rashid, RAACC0307)..." oninput="renderStudentList()" />
+          <div class="student-list" id="studentList">
+            <div class="empty-state">Loading students...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>2. Collect Payment &amp; Calculate Balance</span>
+            <button id="editStuBtn" class="btn btn-secondary hidden" style="padding:5px 10px;font-size:12px;" onclick="openEditStudentModal()">Edit Fee / WhatsApp</button>
+          </div>
+
+          <div id="noStudentSelected" class="empty-state">
+            Select a student from the left list to see their paid amount, remaining balance, and enter UPI / Cash payment.
+          </div>
+
+          <div id="paymentPanel" class="hidden">
+            <div class="selected-header">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:18px;font-weight:800;" id="selName">-</div>
+                  <div style="font-size:13px;color:var(--muted);margin-top:2px;">
+                    <span id="selRoll">-</span> &bull; <span class="badge badge-course" id="selCourse">-</span>
+                    &bull; <span id="selStatusBadge"></span>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:var(--muted);text-align:right;">
+                  <div>Last Paid: <strong id="selLastDate">-</strong></div>
+                  <div>WhatsApp: <strong id="selWhatsapp">Not set</strong></div>
+                </div>
+              </div>
+
+              <div class="stat-strip">
+                <div class="stat-mini">
+                  <small>Total Course Fee</small>
+                  <strong id="selTotalFee">Not Set</strong>
+                </div>
+                <div class="stat-mini">
+                  <small>Total Paid</small>
+                  <strong id="selTotalPaid" style="color:var(--green);">₹0</strong>
+                </div>
+                <div class="stat-mini">
+                  <small>Remaining Balance</small>
+                  <strong id="selBalance" style="color:var(--red);">₹0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="months-grid" id="selMonthsGrid"></div>
+
+            <div class="form-row">
+              <div class="field">
+                <label>Paid Date</label>
+                <input type="date" id="payDate" />
+              </div>
+              <div class="field">
+                <label>Student WhatsApp No (Optional)</label>
+                <input type="tel" id="payWhatsapp" placeholder="e.g. 9876543210" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label>UPI / Bank Account (₹)</label>
+                <input type="number" id="payUpi" min="0" step="100" value="0" oninput="updateLiveCalc()" />
+                <div class="quick-pills">
+                  <button type="button" class="quick-btn" onclick="setAmt('payUpi', 1000)">₹1,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payUpi', 5000)">₹5,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payUpi', 10000)">₹10,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payUpi', 15000)">₹15,000</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Cash in Hand (₹)</label>
+                <input type="number" id="payCash" min="0" step="100" value="0" oninput="updateLiveCalc()" />
+                <div class="quick-pills">
+                  <button type="button" class="quick-btn" onclick="setAmt('payCash', 1000)">₹1,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payCash', 4000)">₹4,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payCash', 5000)">₹5,000</button>
+                  <button type="button" class="quick-btn" onclick="setAmt('payCash', 10000)">₹10,000</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label>Status</label>
+                <select id="payStatus">
+                  <option value="OK">OK (Verified)</option>
+                  <option value="Check">Check</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Remarks (Optional)</label>
+                <input type="text" id="payRemarks" placeholder="e.g. GPay / Cash Counter" />
+              </div>
+            </div>
+
+            <div class="summary-box">
+              <div>
+                <small>Paying Now (UPI + Cash)</small>
+                <strong id="calcAdding" style="color:#34d399;">₹0</strong>
+              </div>
+              <div>
+                <small>New Total Paid</small>
+                <strong id="calcNewTotal">₹0</strong>
+              </div>
+              <div>
+                <small>New Balance Due</small>
+                <strong id="calcNewBalance" style="color:#fbbf24;">-</strong>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" id="savePayBtn" onclick="submitPayment()">
+              Save Payment &amp; Open WhatsApp Receipt
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY -->
+    <section id="tab-history" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi"><small>Today Total</small><div class="val" id="kpiTodayTotal">₹0</div></div>
+        <div class="kpi"><small>Today UPI / Account</small><div class="val" style="color:var(--primary);" id="kpiTodayUpi">₹0</div></div>
+        <div class="kpi"><small>Today Cash</small><div class="val" style="color:var(--green);" id="kpiTodayCash">₹0</div></div>
+        <div class="kpi"><small>Today Receipts</small><div class="val" id="kpiTodayCount">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Recent Transactions</span>
+          <input type="text" id="histSearch" style="max-width:260px;" placeholder="Filter by name, roll no, date..." oninput="renderHistoryTable()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Roll No</th>
+                <th>Course</th>
+                <th>UPI (₹)</th>
+                <th>Cash (₹)</th>
+                <th>Total (₹)</th>
+                <th>Status</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ALL STUDENTS & COURSE FEE SETUP -->
+    <section id="tab-students" class="hidden">
+      <div class="kpi-grid" id="courseKpiGrid"></div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title"><span>Quick Course Fee Setup (For Balance Calculation)</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+          <div style="min-width:160px;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">COURSE</label>
+            <select id="bulkCourse"></select>
+          </div>
+          <div style="min-width:180px;">
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">TOTAL COURSE FEE (₹)</label>
+            <input type="number" id="bulkFee" min="0" step="500" placeholder="e.g. 50000" />
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;padding-bottom:10px;">
+            <input type="checkbox" id="bulkOnlyEmpty" checked /> Only update students with Fee = 0
+          </label>
+          <button class="btn btn-primary" style="width:auto;" onclick="applyCourseFee()">Apply Course Fee</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>All Students</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="allCourseFilter" style="width:auto;" onchange="renderAllStudentsTable()">
+              <option value="ALL">All Courses</option>
+            </select>
+            <select id="allStatusFilter" style="width:auto;" onchange="renderAllStudentsTable()">
+              <option value="ALL">All Statuses</option>
+              <option value="OK">OK</option>
+              <option value="Check">Check</option>
+              <option value="No payment">No payment</option>
+            </select>
+            <input type="text" id="allStudentSearch" style="width:220px;" placeholder="Search student..." oninput="renderAllStudentsTable()" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Roll No</th>
+                <th>Course</th>
+                <th>Total Fee</th>
+                <th>Total Paid</th>
+                <th>Balance</th>
+                <th>WhatsApp</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="allStudentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receiptModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin:0 0 4px;">Fee Payment Saved!</h3>
+      <small style="color:var(--muted);" id="receiptSubtitle">Spreadsheet updated automatically.</small>
+      <div class="receipt-box" id="receiptContent"></div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Student WhatsApp Number</label>
+        <input type="tel" id="receiptPhoneInput" placeholder="Enter 10-digit WhatsApp number" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-green" style="flex:1;" onclick="sendWhatsAppNow('web')">WhatsApp Web (PC)</button>
+        <button class="btn btn-green" style="flex:1;background:#0d9488;" onclick="sendWhatsAppNow('app')">WhatsApp App (Mobile)</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn btn-secondary" style="flex:1;" onclick="copyReceiptText()">Copy Text</button>
+        <button class="btn btn-secondary" style="flex:1;" onclick="closeModal('receiptModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT STUDENT FEE / WHATSAPP MODAL -->
+  <div id="editStudentModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">Update Fee &amp; WhatsApp</h3>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:12px;" id="editStuLabel"></div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Total Course Fee (₹)</label>
+        <input type="number" id="editStuFee" min="0" step="500" />
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label>WhatsApp Number</label>
+        <input type="tel" id="editStuWhatsapp" placeholder="e.g. 9876543210" />
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" id="saveEditStuBtn" onclick="submitEditStudent()">Save Changes</button>
+        <button class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD STUDENT MODAL -->
+  <div id="addStudentModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="margin:0 0 12px;">Add New Student</h3>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Student Name</label>
+        <input type="text" id="newStuName" placeholder="Full Name" />
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Roll No</label>
+          <input type="text" id="newStuRoll" placeholder="e.g. RADA1501" />
+        </div>
+        <div class="field">
+          <label>Course</label>
+          <select id="newStuCourse" onchange="prefillNewStudentFee()">
+            <option value="Accounts">Accounts</option>
+            <option value="Logistics">Logistics</option>
+            <option value="Data">Data</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Total Course Fee (₹)</label>
+          <input type="number" id="newStuFee" min="0" step="500" value="0" />
+        </div>
+        <div class="field">
+          <label>WhatsApp Number</label>
+          <input type="tel" id="newStuWhatsapp" placeholder="e.g. 9876543210" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" id="addStuBtn" onclick="submitNewStudent()">Add Student</button>
+        <button class="btn btn-secondary" onclick="closeModal('addStudentModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAFF PIN MODAL (FOR GITHUB PAGES) -->
+  <div id="pinModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:360px;text-align:center;">
+      <h3 style="margin:0 0 6px;">Staff Login PIN</h3>
+      <small style="color:var(--muted);display:block;margin-bottom:14px;">Enter Staff PIN to connect to Google Sheet</small>
+      <div class="field" style="margin-bottom:12px;">
+        <input type="password" id="pinInput" placeholder="Enter PIN" style="text-align:center;font-size:18px;letter-spacing:4px;" onkeydown="if(event.key==='Enter')submitPin()" />
+      </div>
+      <div id="pinError" style="color:var(--red);font-size:12px;margin-bottom:10px;" class="hidden">Incorrect PIN. Try again.</div>
+      <button class="btn btn-primary" onclick="submitPin()">Unlock Fee Tracker</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+    const IS_LOCAL = (!IS_GAS && (location.hostname === '127.0.0.1' || location.hostname === 'localhost'));
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyIgAuQvkqT-3pGWF0Xr1MSEl5mzAsZ9DOmWKipQbJY0bqlRz1bQrYBG30zQx_rqP9r/exec';
+    const PIN_KEY = 'ra_fee_tracker_pin';
+
+    let appData = { students: [], courses: [], recentPayments: [], todaySummary: { total: 0, upi: 0, cash: 0, count: 0 }, todayIso: '' };
+    let selectedCourse = 'ALL';
+    let selectedStudent = null;
+    let lastReceipt = null;
+
+    function fmt(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function normalizePhone(raw) {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (!d) return '';
+      return d.length === 10 ? ('91' + d) : d;
+    }
+
+    function statusBadge(status) {
+      const s = String(status || '').trim();
+      if (s === 'OK') return '<span class="badge badge-ok">OK</span>';
+      if (s === 'Check') return '<span class="badge badge-check">Check</span>';
+      return '<span class="badge badge-none">' + escapeHtml(s || 'No payment') + '</span>';
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast ' + type;
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function getPin() {
+      return localStorage.getItem(PIN_KEY) || '';
+    }
+
+    function submitPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (!val) return;
+      localStorage.setItem(PIN_KEY, val);
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('pinModal').classList.add('hidden');
+      loadData();
+    }
+
+    function callBackend(fnName, payload) {
+      return new Promise((resolve, reject) => {
+        if (IS_GAS) {
+          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          if (payload !== undefined) runner[fnName](payload);
+          else runner[fnName]();
+        } else if (IS_LOCAL) {
+          const endpointMap = {
+            getInitialData: { method: 'GET', url: '/api/data' },
+            recordPayment: { method: 'POST', url: '/api/pay' },
+            addStudent: { method: 'POST', url: '/api/student' },
+            updateStudentDetails: { method: 'POST', url: '/api/update-student' },
+            setCourseDefaultFee: { method: 'POST', url: '/api/course-fee' }
+          };
+          const cfg = endpointMap[fnName];
+          fetch(cfg.url, {
+            method: cfg.method,
+            headers: cfg.method === 'POST' ? { 'Content-Type': 'application/json' } : {},
+            body: cfg.method === 'POST' ? JSON.stringify(payload) : undefined
+          })
+            .then(async r => {
+              const json = await r.json();
+              if (!r.ok || json.error) throw new Error(json.error || 'Request failed');
+              return json;
+            })
+            .then(resolve)
+            .catch(reject);
+        } else {
+          const pin = getPin();
+          if (!pin) {
+            document.getElementById('pinModal').classList.remove('hidden');
+            reject(new Error('PIN_REQUIRED'));
+            return;
+          }
+          const req = fnName === 'getInitialData'
+            ? fetch(GAS_API_URL + '?action=data&pin=' + encodeURIComponent(pin))
+            : fetch(GAS_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ pin: pin, action: fnName, payload: payload || {} })
+              });
+          req
+            .then(r => r.json())
+            .then(json => {
+              if (json && json.error === 'INVALID_PIN') {
+                localStorage.removeItem(PIN_KEY);
+                document.getElementById('pinError').classList.remove('hidden');
+                document.getElementById('pinModal').classList.remove('hidden');
+                throw new Error('Incorrect PIN');
+              }
+              if (json && json.error) throw new Error(json.error);
+              return json;
+            })
+            .then(resolve)
+            .catch(reject);
+        }
+      });
+    }
+
+    function switchTab(name, btn) {
+      ['collect', 'history', 'students'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    async function loadData() {
+      try {
+        const data = await callBackend('getInitialData');
+        appData = data;
+        if (!document.getElementById('payDate').value) {
+          document.getElementById('payDate').value = data.todayIso || new Date().toISOString().slice(0, 10);
+        }
+        renderAll();
+      } catch (err) {
+        if (err && err.message === 'PIN_REQUIRED') return;
+        showToast(err.message || 'Failed to load data', 'error');
+      }
+    }
+
+    function renderAll() {
+      const t = appData.todaySummary || { total: 0, upi: 0, cash: 0, count: 0 };
+      document.getElementById('topTodayTotal').textContent = fmt(t.total);
+      document.getElementById('topTodayUpi').textContent = fmt(t.upi);
+      document.getElementById('topTodayCash').textContent = fmt(t.cash);
+      document.getElementById('kpiTodayTotal').textContent = fmt(t.total);
+      document.getElementById('kpiTodayUpi').textContent = fmt(t.upi);
+      document.getElementById('kpiTodayCash').textContent = fmt(t.cash);
+      document.getElementById('kpiTodayCount').textContent = t.count;
+
+      renderCourseChips();
+      renderStudentList();
+      renderHistoryTable();
+      renderCourseKpis();
+      renderAllStudentsTable();
+
+      if (selectedStudent) {
+        const refreshed = appData.students.find(s =>
+          (selectedStudent.rollNo && s.rollNo === selectedStudent.rollNo) ||
+          (s.name === selectedStudent.name && s.course === selectedStudent.course)
+        );
+        if (refreshed) selectStudent(refreshed);
+      }
+    }
+
+    function renderCourseChips() {
+      const counts = { ALL: appData.students.length };
+      appData.courses.forEach(c => { counts[c] = 0; });
+      appData.students.forEach(s => { if (s.course) counts[s.course] = (counts[s.course] || 0) + 1; });
+
+      const chips = ['ALL', ...appData.courses];
+      document.getElementById('collectCourseChips').innerHTML = chips.map(c => `
+        <button class="chip ${selectedCourse === c ? 'active' : ''}" onclick="setCourseFilter('${escapeHtml(c)}')">
+          ${c === 'ALL' ? 'All' : escapeHtml(c)} (${counts[c] || 0})
+        </button>
+      `).join('');
+
+      const allSel = document.getElementById('allCourseFilter');
+      const curVal = allSel.value;
+      allSel.innerHTML = '<option value="ALL">All Courses</option>' +
+        appData.courses.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      allSel.value = curVal || 'ALL';
+
+      const bulkSel = document.getElementById('bulkCourse');
+      const curBulk = bulkSel.value;
+      bulkSel.innerHTML = appData.courses.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (curBulk) bulkSel.value = curBulk;
+    }
+
+    function setCourseFilter(c) {
+      selectedCourse = c;
+      renderCourseChips();
+      renderStudentList();
+    }
+
+    function renderStudentList() {
+      const q = document.getElementById('studentSearch').value.trim().toLowerCase();
+      const filtered = appData.students.filter(s => {
+        if (selectedCourse !== 'ALL' && s.course !== selectedCourse) return false;
+        if (!q) return true;
+        return s.name.toLowerCase().includes(q) || s.rollNo.toLowerCase().includes(q);
+      });
+
+      const listEl = document.getElementById('studentList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">No matching students found.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 150).map(s => {
+        const isSel = selectedStudent && selectedStudent.rowIndex === s.rowIndex;
+        const balText = s.totalFee > 0 ? ('Bal: ' + fmt(s.balance)) : '';
+        return `
+          <div class="student-item ${isSel ? 'selected' : ''}" onclick='selectStudentByRow(${s.rowIndex})'>
+            <div>
+              <div class="student-name">${escapeHtml(s.name)}</div>
+              <div class="student-meta">${escapeHtml(s.rollNo || 'No Roll')} &bull; ${escapeHtml(s.course)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;font-size:13px;">${fmt(s.totalPaid)}</div>
+              <div style="font-size:11px;color:${s.balance > 0 ? 'var(--red)' : 'var(--muted)'};">${balText || statusBadge(s.status)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectStudentByRow(rowIndex) {
+      const s = appData.students.find(x => x.rowIndex === rowIndex);
+      if (s) selectStudent(s);
+    }
+
+    function selectStudent(s) {
+      selectedStudent = s;
+      document.getElementById('noStudentSelected').classList.add('hidden');
+      document.getElementById('paymentPanel').classList.remove('hidden');
+      document.getElementById('editStuBtn').classList.remove('hidden');
+
+      document.getElementById('selName').textContent = s.name;
+      document.getElementById('selRoll').textContent = s.rollNo || 'No Roll No';
+      document.getElementById('selCourse').textContent = s.course;
+      document.getElementById('selStatusBadge').innerHTML = statusBadge(s.status);
+      document.getElementById('selLastDate').textContent = s.lastPaidDate || 'Never';
+      document.getElementById('selWhatsapp').textContent = s.whatsapp || 'Not set';
+      document.getElementById('payWhatsapp').value = s.whatsapp || '';
+
+      document.getElementById('selTotalFee').textContent = s.totalFee > 0 ? fmt(s.totalFee) : 'Not Set';
+      document.getElementById('selTotalPaid').textContent = fmt(s.totalPaid);
+      document.getElementById('selBalance').textContent = s.totalFee > 0 ? fmt(s.balance) : 'Set Fee';
+
+      document.getElementById('selMonthsGrid').innerHTML = MONTHS.map(m => {
+        const info = (s.monthly && s.monthly[m]) ? s.monthly[m] : { date: '', paid: 0 };
+        const hasPaid = info.paid > 0;
+        return `
+          <div class="month-box ${hasPaid ? 'paid' : ''}">
+            <div class="m-name">${m}</div>
+            <div class="m-amt">${hasPaid ? fmt(info.paid) : '-'}</div>
+            <div class="m-dt" title="${escapeHtml(info.date)}">${escapeHtml(info.date || '')}</div>
+          </div>
+        `;
+      }).join('');
+
+      updateLiveCalc();
+      renderStudentList();
+    }
+
+    function setAmt(id, val) {
+      document.getElementById(id).value = val;
+      updateLiveCalc();
+    }
+
+    function updateLiveCalc() {
+      const upi = Math.max(0, Number(document.getElementById('payUpi').value || 0));
+      const cash = Math.max(0, Number(document.getElementById('payCash').value || 0));
+      const adding = upi + cash;
+      const oldPaid = selectedStudent ? Number(selectedStudent.totalPaid || 0) : 0;
+      const totalFee = selectedStudent ? Number(selectedStudent.totalFee || 0) : 0;
+      const newPaid = oldPaid + adding;
+
+      document.getElementById('calcAdding').textContent = fmt(adding);
+      document.getElementById('calcNewTotal').textContent = fmt(newPaid);
+      document.getElementById('calcNewBalance').textContent = totalFee > 0 ? fmt(Math.max(0, totalFee - newPaid)) : 'Set Fee';
+    }
+
+    async function submitPayment() {
+      if (!selectedStudent) return;
+      const upi = Math.max(0, Number(document.getElementById('payUpi').value || 0));
+      const cash = Math.max(0, Number(document.getElementById('payCash').value || 0));
+      const paidDate = document.getElementById('payDate').value;
+      const status = document.getElementById('payStatus').value;
+      const remarks = document.getElementById('payRemarks').value.trim();
+      const whatsapp = document.getElementById('payWhatsapp').value.trim();
+
+      if (upi + cash <= 0) {
+        showToast('Enter UPI or Cash amount greater than ₹0', 'error');
+        return;
+      }
+      if (!paidDate) {
+        showToast('Please select a payment date', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('savePayBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving & Updating Sheet...';
+
+      try {
+        const res = await callBackend('recordPayment', {
+          rowIndex: selectedStudent.rowIndex,
+          studentName: selectedStudent.name,
+          rollNo: selectedStudent.rollNo,
+          course: selectedStudent.course,
+          paidDate: paidDate,
+          upiAmount: upi,
+          cashAmount: cash,
+          status: status,
+          remarks: remarks,
+          whatsapp: whatsapp
+        });
+        document.getElementById('payUpi').value = 0;
+        document.getElementById('payCash').value = 0;
+        document.getElementById('payRemarks').value = '';
+        appData = res.data;
+        renderAll();
+        openReceiptModal(res.payment);
+        showToast('Saved! ' + fmt(res.payment.amount) + ' updated.');
+      } catch (err) {
+        showToast(err.message || 'Error saving payment', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Payment & Open WhatsApp Receipt';
+      }
+    }
+
+    function buildReceiptText(p) {
+      const lines = [
+        '*FEE PAYMENT RECEIPT*',
+        'Student: ' + p.studentName,
+        'Roll No: ' + (p.rollNo || '-'),
+        'Course: ' + p.course,
+        'Date: ' + p.paidDate,
+        '------------------------',
+        'UPI / Account: ' + fmt(p.upiAmount),
+        'Cash: ' + fmt(p.cashAmount),
+        '*Paid Today: ' + fmt(p.amount) + '*'
+      ];
+      if (p.newTotal !== undefined) lines.push('Total Paid So Far: ' + fmt(p.newTotal));
+      if (p.totalFee > 0) {
+        lines.push('Total Course Fee: ' + fmt(p.totalFee));
+        lines.push('*Remaining Balance: ' + fmt(p.balance) + '*');
+      }
+      lines.push('Thank you!');
+      return lines.join('\n');
+    }
+
+    function openReceiptModal(p) {
+      lastReceipt = p;
+      document.getElementById('receiptSubtitle').textContent = p.autoWhatsappSent
+        ? 'Sheet updated & Auto-WhatsApp sent!'
+        : 'Spreadsheet updated automatically. Send receipt via WhatsApp below:';
+
+      const stu = appData.students.find(s => (p.rollNo && s.rollNo === p.rollNo) || s.name === p.studentName);
+      document.getElementById('receiptPhoneInput').value = p.whatsapp || (stu && stu.whatsapp) || '';
+
+      document.getElementById('receiptContent').innerHTML = `
+        <div class="receipt-row"><span>Student</span><strong>${escapeHtml(p.studentName)}</strong></div>
+        <div class="receipt-row"><span>Roll No</span><strong>${escapeHtml(p.rollNo || '-')}</strong></div>
+        <div class="receipt-row"><span>Course</span><strong>${escapeHtml(p.course)}</strong></div>
+        <div class="receipt-row"><span>Date</span><strong>${escapeHtml(p.paidDate)}</strong></div>
+        <hr style="border:none;border-top:1px dashed #cbd5e1;margin:8px 0;">
+        <div class="receipt-row"><span>UPI / Account</span><strong>${fmt(p.upiAmount)}</strong></div>
+        <div class="receipt-row"><span>Cash</span><strong>${fmt(p.cashAmount)}</strong></div>
+        <div class="receipt-row" style="font-size:15px;"><span>Paid Now</span><strong style="color:var(--green);">${fmt(p.amount)}</strong></div>
+        ${p.newTotal !== undefined ? `<div class="receipt-row"><span>Total Paid So Far</span><strong>${fmt(p.newTotal)}</strong></div>` : ''}
+        ${p.totalFee > 0 ? `<div class="receipt-row"><span>Remaining Balance</span><strong style="color:var(--red);">${fmt(p.balance)}</strong></div>` : ''}
+      `;
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function sendWhatsAppNow(mode = 'web') {
+      if (!lastReceipt) return;
+      const phone = normalizePhone(document.getElementById('receiptPhoneInput').value);
+      if (!phone) {
+        showToast('Please enter student WhatsApp number first', 'error');
+        return;
+      }
+      const text = encodeURIComponent(buildReceiptText(lastReceipt));
+      const url = mode === 'web'
+        ? ('https://web.whatsapp.com/send?phone=' + phone + '&text=' + text)
+        : ('https://wa.me/' + phone + '?text=' + text);
+      window.open(url, '_blank');
+    }
+
+    function copyReceiptText() {
+      if (!lastReceipt) return;
+      navigator.clipboard.writeText(buildReceiptText(lastReceipt)).then(() => {
+        showToast('Receipt copied for WhatsApp!');
+      });
+    }
+
+    function renderHistoryTable() {
+      const q = document.getElementById('histSearch').value.trim().toLowerCase();
+      const rows = appData.recentPayments.filter(r => {
+        if (!q) return true;
+        return r.studentName.toLowerCase().includes(q) ||
+          r.rollNo.toLowerCase().includes(q) ||
+          r.course.toLowerCase().includes(q) ||
+          r.paidDate.includes(q);
+      });
+
+      window._visibleHistory = rows.slice(0, 100);
+      document.getElementById('historyBody').innerHTML = window._visibleHistory.map((r, idx) => `
+        <tr>
+          <td>${escapeHtml(r.paidDate)}</td>
+          <td><strong>${escapeHtml(r.studentName)}</strong></td>
+          <td>${escapeHtml(r.rollNo || '-')}</td>
+          <td><span class="badge badge-course">${escapeHtml(r.course)}</span></td>
+          <td>${r.upiAmount ? fmt(r.upiAmount) : '-'}</td>
+          <td>${r.cashAmount ? fmt(r.cashAmount) : '-'}</td>
+          <td><strong>${fmt(r.amount)}</strong></td>
+          <td>${statusBadge(r.status)}</td>
+          <td><button class="quick-btn" onclick='openReceiptByIdx(${idx})'>WhatsApp Receipt</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="9" class="empty-state">No payments found.</td></tr>';
+    }
+
+    function openReceiptByIdx(idx) {
+      if (window._visibleHistory && window._visibleHistory[idx]) {
+        const p = Object.assign({}, window._visibleHistory[idx]);
+        const stu = appData.students.find(s => (p.rollNo && s.rollNo === p.rollNo) || s.name === p.studentName);
+        if (stu) {
+          p.newTotal = stu.totalPaid;
+          p.totalFee = stu.totalFee;
+          p.balance = stu.balance;
+          p.whatsapp = stu.whatsapp;
+        }
+        openReceiptModal(p);
+      }
+    }
+
+    function renderCourseKpis() {
+      const totals = {};
+      let grand = 0;
+      appData.students.forEach(s => {
+        totals[s.course] = (totals[s.course] || 0) + s.totalPaid;
+        grand += s.totalPaid;
+      });
+      const cards = [
+        `<div class="kpi"><small>All Students (${appData.students.length})</small><div class="val">${fmt(grand)}</div></div>`
+      ];
+      appData.courses.forEach(c => {
+        const count = appData.students.filter(s => s.course === c).length;
+        cards.push(`<div class="kpi"><small>${escapeHtml(c)} (${count})</small><div class="val">${fmt(totals[c] || 0)}</div></div>`);
+      });
+      document.getElementById('courseKpiGrid').innerHTML = cards.join('');
+    }
+
+    function renderAllStudentsTable() {
+      const cFilter = document.getElementById('allCourseFilter').value;
+      const sFilter = document.getElementById('allStatusFilter').value;
+      const q = document.getElementById('allStudentSearch').value.trim().toLowerCase();
+
+      const filtered = appData.students.filter(s => {
+        if (cFilter !== 'ALL' && s.course !== cFilter) return false;
+        if (sFilter !== 'ALL' && s.status !== sFilter) return false;
+        if (q && !s.name.toLowerCase().includes(q) && !s.rollNo.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('allStudentsBody').innerHTML = filtered.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(s.rollNo || '-')}</td>
+          <td><span class="badge badge-course">${escapeHtml(s.course)}</span></td>
+          <td>${s.totalFee > 0 ? fmt(s.totalFee) : '<span style="color:var(--muted)">Not set</span>'}</td>
+          <td><strong style="color:var(--green);">${fmt(s.totalPaid)}</strong></td>
+          <td><strong style="color:${s.balance > 0 ? 'var(--red)' : 'var(--muted)'};">${s.totalFee > 0 ? fmt(s.balance) : '-'}</strong></td>
+          <td>${escapeHtml(s.whatsapp || '-')}</td>
+          <td>${statusBadge(s.status)}</td>
+          <td><button class="quick-btn" onclick="jumpToCollect(${s.rowIndex})">Collect Fee</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="9" class="empty-state">No students match filter.</td></tr>';
+    }
+
+    function jumpToCollect(rowIndex) {
+      selectStudentByRow(rowIndex);
+      switchTab('collect', document.querySelectorAll('.tab-btn')[0]);
+    }
+
+    function openEditStudentModal() {
+      if (!selectedStudent) return;
+      document.getElementById('editStuLabel').textContent = selectedStudent.name + ' (' + (selectedStudent.rollNo || selectedStudent.course) + ')';
+      document.getElementById('editStuFee').value = selectedStudent.totalFee || 0;
+      document.getElementById('editStuWhatsapp').value = selectedStudent.whatsapp || '';
+      document.getElementById('editStudentModal').classList.remove('hidden');
+    }
+
+    async function submitEditStudent() {
+      if (!selectedStudent) return;
+      const btn = document.getElementById('saveEditStuBtn');
+      btn.disabled = true;
+      try {
+        const res = await callBackend('updateStudentDetails', {
+          rowIndex: selectedStudent.rowIndex,
+          studentName: selectedStudent.name,
+          rollNo: selectedStudent.rollNo,
+          course: selectedStudent.course,
+          totalFee: document.getElementById('editStuFee').value,
+          whatsapp: document.getElementById('editStuWhatsapp').value.trim()
+        });
+        appData = res.data;
+        closeModal('editStudentModal');
+        renderAll();
+        showToast('Updated student fee & WhatsApp!');
+      } catch (err) {
+        showToast(err.message || 'Failed to update', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function applyCourseFee() {
+      const course = document.getElementById('bulkCourse').value;
+      const totalFee = Number(document.getElementById('bulkFee').value || 0);
+      const onlyEmpty = document.getElementById('bulkOnlyEmpty').checked;
+      if (!course || totalFee <= 0) {
+        showToast('Enter a valid course fee > ₹0', 'error');
+        return;
+      }
+      try {
+        const res = await callBackend('setCourseDefaultFee', { course, totalFee, onlyEmpty });
+        appData = res.data;
+        renderAll();
+        showToast('Updated fee for ' + res.updated + ' students in ' + course);
+      } catch (err) {
+        showToast(err.message || 'Failed to apply course fee', 'error');
+      }
+    }
+
+    const DEFAULT_COURSE_FEES = { Accounts: 80000, Logistics: 130000, Data: 110000 };
+
+    function prefillNewStudentFee() {
+      const c = document.getElementById('newStuCourse').value;
+      document.getElementById('newStuFee').value = DEFAULT_COURSE_FEES[c] || 0;
+    }
+
+    function openAddStudentModal() {
+      prefillNewStudentFee();
+      document.getElementById('addStudentModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    async function submitNewStudent() {
+      const studentName = document.getElementById('newStuName').value.trim();
+      const rollNo = document.getElementById('newStuRoll').value.trim();
+      const course = document.getElementById('newStuCourse').value;
+      const totalFee = Number(document.getElementById('newStuFee').value || 0);
+      const whatsapp = document.getElementById('newStuWhatsapp').value.trim();
+      if (!studentName) {
+        showToast('Enter student name', 'error');
+        return;
+      }
+      const btn = document.getElementById('addStuBtn');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+      try {
+        const res = await callBackend('addStudent', { studentName, rollNo, course, totalFee, whatsapp });
+        document.getElementById('newStuName').value = '';
+        document.getElementById('newStuRoll').value = '';
+        document.getElementById('newStuFee').value = '0';
+        document.getElementById('newStuWhatsapp').value = '';
+        closeModal('addStudentModal');
+        appData = res.data;
+        renderAll();
+        showToast('Added ' + studentName + '!');
+      } catch (err) {
+        showToast(err.message || 'Failed to add student', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add Student';
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
