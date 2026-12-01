@@ -504,7 +504,7 @@
     <div class="modal">
       <h3 style="margin:0 0 4px;">Official Fee Receipt Ready!</h3>
       <small style="color:var(--muted);" id="receiptSubtitle">Spreadsheet updated automatically.</small>
-      <canvas id="receiptCanvas" width="840" height="980" class="hidden"></canvas>
+      <canvas id="receiptCanvas" width="900" height="1120" class="hidden"></canvas>
       <img id="receiptPreviewImg" class="receipt-preview-img" alt="Official Fee Receipt" />
       <div class="receipt-box hidden" id="receiptContent"></div>
       <div class="field" style="margin-bottom:10px;">
@@ -1000,159 +1000,334 @@
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
     }
 
+    function numberToIndianWords(num) {
+      num = Math.floor(Math.abs(Number(num) || 0));
+      if (num === 0) return 'Zero';
+      const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+        'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+      const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+      const twoDigits = n => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+      const threeDigits = n => (n >= 100 ? ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' : '') : '') + (n % 100 ? twoDigits(n % 100) : '');
+      let words = '';
+      const crore = Math.floor(num / 10000000); num %= 10000000;
+      const lakh = Math.floor(num / 100000); num %= 100000;
+      const thousand = Math.floor(num / 1000); num %= 1000;
+      if (crore) words += twoDigits(crore) + ' Crore ';
+      if (lakh) words += twoDigits(lakh) + ' Lakh ';
+      if (thousand) words += twoDigits(thousand) + ' Thousand ';
+      if (num) words += threeDigits(num);
+      return 'Rupees ' + words.trim() + ' Only';
+    }
+
+    function formatPrettyDate(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return iso || '-';
+      const idx = parseInt(m[2], 10) - 1;
+      return m[3] + ' ' + (MONTHS[idx] || m[2]) + ' ' + m[1];
+    }
+
+    function fmtDec(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
     async function renderReceiptCanvas(p) {
       const canvas = document.getElementById('receiptCanvas');
       const ctx = canvas.getContext('2d');
       const W = canvas.width;
       const H = canvas.height;
 
+      // Outer white sheet + crisp border
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, W - 4, H - 4);
 
-      ctx.fillStyle = '#061a69';
-      ctx.fillRect(0, 0, W, 16);
+      // Subtle header tint band
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, W, 198);
+
+      // Deep navy corporate accent bars
+      ctx.fillStyle = '#051650';
+      ctx.fillRect(0, 0, W, 14);
       ctx.fillRect(0, H - 14, W, 14);
 
+      // Outer hairline border
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
       const logo = await loadLogoImage();
+
+      // Faint diagonal/centered security watermark
       if (logo) {
-        const logoH = 82;
-        const logoW = logoH * (logo.width / logo.height);
-        ctx.drawImage(logo, (W - logoW) / 2, 36, logoW, logoH);
-      } else {
-        ctx.fillStyle = '#061a69';
-        ctx.font = 'bold 34px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(ACADEMY_INFO.name, W / 2, 84);
+        ctx.save();
+        ctx.globalAlpha = 0.045;
+        const wmW = 460;
+        const wmH = wmW * (logo.height / logo.width);
+        ctx.drawImage(logo, (W - wmW) / 2, 470, wmW, wmH);
+        ctx.restore();
       }
 
-      ctx.textAlign = 'center';
+      // Header Left: Logo + Academy Address
+      if (logo) {
+        const logoH = 58;
+        const logoW = logoH * (logo.width / logo.height);
+        ctx.drawImage(logo, 52, 40, logoW, logoH);
+      } else {
+        ctx.fillStyle = '#051650';
+        ctx.font = 'bold 30px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(ACADEMY_INFO.name, 52, 82);
+      }
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#334155';
-      ctx.font = '600 17px sans-serif';
-      ctx.fillText(ACADEMY_INFO.address, W / 2, 146);
-      ctx.fillStyle = '#061a69';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText('Ph: ' + ACADEMY_INFO.phone, W / 2, 174);
+      ctx.font = '600 14px sans-serif';
+      ctx.fillText('HILITE BUSINESS PARK, TOWER - 1, 6TH FLOOR', 52, 124);
+      ctx.fillText('KOZHIKODE, KERALA  |  Ph: +91 ' + ACADEMY_INFO.phone, 52, 146);
 
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
+      // Header Right: FEE RECEIPT + Ref + Date + Status pill
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#051650';
+      ctx.font = '800 32px sans-serif';
+      ctx.fillText('FEE RECEIPT', W - 52, 74);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 15px sans-serif';
+      ctx.fillText('Receipt No: ' + getReceiptRef(p), W - 52, 108);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('Date: ' + formatPrettyDate(p.paidDate), W - 52, 134);
+
+      drawRoundRect(ctx, W - 178, 148, 126, 28, 14, '#dcfce7', '#86efac');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#166534';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('PAID • ' + String(p.status || 'OK').toUpperCase(), W - 115, 167);
+
+      // Header separator
+      ctx.strokeStyle = '#051650';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(48, 198);
-      ctx.lineTo(W - 48, 198);
+      ctx.moveTo(52, 198);
+      ctx.lineTo(W - 52, 198);
       ctx.stroke();
 
-      drawRoundRect(ctx, 48, 218, 250, 38, 8, '#061a69', null);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('OFFICIAL FEE RECEIPT', 173, 243);
+      // Two-Column Student & Programme Metadata Cards
+      drawRoundRect(ctx, 52, 222, 430, 148, 10, '#f8fafc', '#e2e8f0');
+      drawRoundRect(ctx, 502, 222, 346, 148, 10, '#f8fafc', '#e2e8f0');
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('RECEIVED FROM (STUDENT)', 72, 248);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(String(p.studentName || '-').slice(0, 26), 72, 284);
+
+      ctx.fillStyle = '#334155';
       ctx.font = '600 16px sans-serif';
-      ctx.fillText('Ref: ' + getReceiptRef(p), W - 48, 232);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText('Date: ' + p.paidDate, W - 48, 256);
+      ctx.fillText('Roll No :  ' + (p.rollNo || '-'), 72, 318);
+      ctx.fillText('Mobile  :  ' + (p.whatsapp ? ('+' + normalizePhone(p.whatsapp)) : 'Not Provided'), 72, 346);
 
-      drawRoundRect(ctx, 48, 278, W - 96, 134, 12, '#f8fafc', '#e2e8f0');
-      ctx.textAlign = 'left';
       ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('STUDENT DETAILS', 72, 306);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('PROGRAMME & MODE', 522, 248);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(p.studentName || '-', 72, 342);
+      ctx.fillStyle = '#051650';
+      ctx.font = 'bold 22px sans-serif';
+      const courseLabel = p.course === 'Data' ? 'Data Analytics' : (p.course || '-');
+      ctx.fillText(courseLabel, 522, 284);
 
+      const modes = [];
+      if (Number(p.upiAmount || 0) > 0) modes.push('UPI / Bank');
+      if (Number(p.cashAmount || 0) > 0) modes.push('Cash');
       ctx.fillStyle = '#334155';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText('Roll No: ' + (p.rollNo || '-'), 72, 378);
-      ctx.textAlign = 'right';
-      ctx.fillText('Course: ' + (p.course || '-'), W - 72, 378);
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText('Mode  :  ' + (modes.join(' + ') || '-'), 522, 318);
+      ctx.fillText('Batch Year :  2026', 522, 346);
 
-      drawRoundRect(ctx, 48, 434, W - 96, 196, 12, '#ffffff', '#cbd5e1');
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#64748b';
+      // Itemized Fee Table
+      const tblX = 52;
+      const tblY = 396;
+      const tblW = W - 104;
+
+      // Table Header Bar
+      drawRoundRect(ctx, tblX, tblY, tblW, 44, 8, '#051650', null);
+      ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('PAYMENT BREAKDOWN', 72, 464);
-
-      ctx.font = '600 20px sans-serif';
-      ctx.fillStyle = '#1e293b';
-      ctx.fillText('UPI / Bank Account', 72, 504);
-      ctx.textAlign = 'right';
-      ctx.fillText(fmt(p.upiAmount), W - 72, 504);
-
       ctx.textAlign = 'left';
-      ctx.fillText('Cash Payment', 72, 542);
+      ctx.fillText('#', tblX + 20, tblY + 27);
+      ctx.fillText('PARTICULARS', tblX + 64, tblY + 27);
+      ctx.fillText('PAYMENT MODE', tblX + 440, tblY + 27);
       ctx.textAlign = 'right';
-      ctx.fillText(fmt(p.cashAmount), W - 72, 542);
+      ctx.fillText('AMOUNT (INR)', tblX + tblW - 20, tblY + 27);
 
-      drawRoundRect(ctx, 64, 562, W - 128, 52, 10, '#ecfdf5', '#a7f3d0');
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#065f46';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('TOTAL PAID TODAY', 84, 595);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#059669';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(fmt(p.amount), W - 84, 597);
-
-      drawRoundRect(ctx, 48, 652, W - 96, 192, 12, '#f8fafc', '#e2e8f0');
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('FEE SUMMARY', 72, 682);
-
-      ctx.font = '600 19px sans-serif';
-      ctx.fillStyle = '#334155';
-      ctx.fillText('Total Course Fee', 72, 718);
-      ctx.textAlign = 'right';
-      ctx.fillText(p.totalFee > 0 ? fmt(p.totalFee) : 'Not Set', W - 72, 718);
-
-      ctx.textAlign = 'left';
-      ctx.fillText('Total Paid So Far', 72, 754);
-      ctx.textAlign = 'right';
-      ctx.fillText(fmt(p.newTotal !== undefined ? p.newTotal : p.amount), W - 72, 754);
-
-      const hasBal = p.totalFee > 0;
-      const isCleared = hasBal && Number(p.balance || 0) === 0;
-      drawRoundRect(
-        ctx, 64, 774, W - 128, 52, 10,
-        isCleared ? '#ecfdf5' : '#fef2f2',
-        isCleared ? '#a7f3d0' : '#fecaca'
-      );
-      ctx.textAlign = 'left';
-      ctx.fillStyle = isCleared ? '#065f46' : '#991b1b';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText(isCleared ? 'FEE STATUS' : 'REMAINING BALANCE', 84, 807);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = isCleared ? '#059669' : '#dc2626';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(hasBal ? (isCleared ? 'FULLY PAID' : fmt(p.balance)) : '-', W - 84, 809);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#64748b';
-      ctx.font = '600 15px sans-serif';
-      ctx.fillText('Status: ' + (p.status || 'OK'), 48, 892);
-      if (p.remarks) {
-        ctx.fillText('Note: ' + String(p.remarks).slice(0, 42), 48, 918);
+      // Build itemized rows
+      const lineItems = [];
+      if (Number(p.upiAmount || 0) > 0) {
+        lineItems.push({ desc: courseLabel + ' — Tuition / Course Fee', mode: 'UPI / Bank Transfer', amt: Number(p.upiAmount) });
+      }
+      if (Number(p.cashAmount || 0) > 0) {
+        lineItems.push({ desc: courseLabel + ' — Tuition / Course Fee', mode: 'Cash Payment', amt: Number(p.cashAmount) });
+      }
+      if (lineItems.length === 0) {
+        lineItems.push({ desc: courseLabel + ' — Tuition / Course Fee', mode: '-', amt: Number(p.amount || 0) });
       }
 
+      let curY = tblY + 44;
+      lineItems.forEach((item, idx) => {
+        const rowH = 54;
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        ctx.fillRect(tblX, curY, tblW, rowH);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tblX, curY, tblW, rowH);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText('0' + (idx + 1), tblX + 18, curY + 33);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '600 17px sans-serif';
+        ctx.fillText(item.desc, tblX + 64, curY + 33);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 16px sans-serif';
+        ctx.fillText(item.mode, tblX + 440, curY + 33);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(fmtDec(item.amt), tblX + tblW - 20, curY + 33);
+
+        curY += rowH;
+      });
+
+      // Total Paid Today Highlight Row
+      curY += 12;
+      drawRoundRect(ctx, tblX, curY, tblW, 58, 10, '#ecfdf5', '#86efac');
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillText('TOTAL AMOUNT RECEIVED', tblX + 22, curY + 36);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#059669';
+      ctx.font = '800 26px sans-serif';
+      ctx.fillText(fmtDec(p.amount), tblX + tblW - 22, curY + 38);
+
+      // Amount in Words Strip
+      curY += 74;
+      drawRoundRect(ctx, tblX, curY, tblW, 44, 8, '#f8fafc', '#e2e8f0');
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('AMOUNT IN WORDS:', tblX + 18, curY + 27);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'italic 600 15px sans-serif';
+      ctx.fillText(numberToIndianWords(p.amount), tblX + 178, curY + 27);
+
+      // 3-Column Fee Ledger Summary Strip
+      curY += 68;
+      const boxW = (tblW - 28) / 3;
+      const newPaidVal = p.newTotal !== undefined ? p.newTotal : p.amount;
+      const hasBal = Number(p.totalFee || 0) > 0;
+      const isCleared = hasBal && Number(p.balance || 0) === 0;
+
+      // Box 1: Total Course Fee
+      drawRoundRect(ctx, tblX, curY, boxW, 92, 10, '#f8fafc', '#cbd5e1');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('TOTAL COURSE FEE', tblX + boxW / 2, curY + 30);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(hasBal ? fmt(p.totalFee) : 'Not Set', tblX + boxW / 2, curY + 66);
+
+      // Box 2: Total Paid To Date
+      const bx2 = tblX + boxW + 14;
+      drawRoundRect(ctx, bx2, curY, boxW, 92, 10, '#eff6ff', '#bfdbfe');
+      ctx.fillStyle = '#1e40af';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('TOTAL PAID TO DATE', bx2 + boxW / 2, curY + 30);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(fmt(newPaidVal), bx2 + boxW / 2, curY + 66);
+
+      // Box 3: Balance Due
+      const bx3 = tblX + (boxW + 14) * 2;
+      drawRoundRect(
+        ctx, bx3, curY, boxW, 92, 10,
+        isCleared ? '#ecfdf5' : '#fef2f2',
+        isCleared ? '#86efac' : '#fecaca'
+      );
+      ctx.fillStyle = isCleared ? '#065f46' : '#991b1b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(isCleared ? 'FEE STATUS' : 'BALANCE DUE', bx3 + boxW / 2, curY + 30);
+      ctx.fillStyle = isCleared ? '#059669' : '#dc2626';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.fillText(hasBal ? (isCleared ? 'FULLY PAID' : fmt(p.balance)) : '-', bx3 + boxW / 2, curY + 66);
+
+      // Remarks + Official Seal + Authorized Signatory Footer
+      const footY = 900;
+      ctx.textAlign = 'left';
+      if (p.remarks) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('REMARKS:', 52, footY);
+        ctx.fillStyle = '#334155';
+        ctx.font = '15px sans-serif';
+        ctx.fillText(String(p.remarks).slice(0, 48), 52, footY + 22);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('Received with thanks towards course fee.', 52, footY + 10);
+      }
+
+      // Tilted Official Stamp Seal (center-left)
+      ctx.save();
+      ctx.translate(390, 965);
+      ctx.rotate(-0.12);
+      ctx.strokeStyle = 'rgba(5, 150, 105, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-92, -32, 184, 64);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-86, -26, 172, 52);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(5, 150, 105, 0.78)';
+      ctx.font = '800 16px sans-serif';
+      ctx.fillText('PAID & VERIFIED', 0, -2);
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('ROUTE UPSKILL ACADEMY', 0, 17);
+      ctx.restore();
+
+      // Right Signature Line
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(W - 280, 968);
+      ctx.lineTo(W - 52, 968);
+      ctx.stroke();
+
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('Authorized Signatory', W - 48, 892);
+      ctx.fillText('Authorized Signatory', W - 52, 992);
       ctx.fillStyle = '#64748b';
-      ctx.font = '600 14px sans-serif';
-      ctx.fillText(ACADEMY_INFO.name, W - 48, 916);
+      ctx.font = '600 13px sans-serif';
+      ctx.fillText('ROUTE UPSKILL ACADEMY • KOZHIKODE', W - 52, 1014);
+
+      // Bottom Note
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(52, 1046);
+      ctx.lineTo(W - 52, 1046);
+      ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '14px sans-serif';
-      ctx.fillText('Thank you for your payment! This is a computer-generated official receipt.', W / 2, 948);
+      ctx.font = '13px sans-serif';
+      ctx.fillText('This is a computer-generated official receipt and is valid without a physical signature.', W / 2, 1074);
 
       lastReceiptDataUrl = canvas.toDataURL('image/png');
       document.getElementById('receiptPreviewImg').src = lastReceiptDataUrl;
