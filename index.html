@@ -507,16 +507,19 @@
       <canvas id="receiptCanvas" width="840" height="980" class="hidden"></canvas>
       <img id="receiptPreviewImg" class="receipt-preview-img" alt="Official Fee Receipt" />
       <div class="receipt-box hidden" id="receiptContent"></div>
-      <div class="field" style="margin-bottom:12px;">
+      <div class="field" style="margin-bottom:10px;">
         <label>Student WhatsApp Number</label>
         <input type="tel" id="receiptPhoneInput" placeholder="Enter 10-digit WhatsApp number" />
       </div>
+      <div style="font-size:12px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 10px;border-radius:8px;margin-bottom:10px;">
+        Clicking below copies the Receipt Image (no text write-up) — just press <strong>Cmd + V</strong> in WhatsApp Web!
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-green" style="flex:1;" onclick="sendWhatsAppNow('web')">Copy Image &amp; Open WhatsApp Web (PC)</button>
-        <button class="btn btn-green" style="flex:1;background:#0d9488;" onclick="sendWhatsAppNow('app')">Share / WhatsApp (Mobile)</button>
+        <button class="btn btn-green" style="flex:1;background:#0d9488;" onclick="sendWhatsAppNow('app')">Share Image (Mobile)</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button class="btn btn-secondary" style="flex:1;" onclick="downloadReceiptImage()">Download PNG</button>
+        <button class="btn btn-secondary" style="flex:1;" onclick="downloadReceiptImage('jpg')">Download JPG</button>
         <button class="btn btn-secondary" style="flex:1;" onclick="printReceipt()">Print / PDF</button>
         <button class="btn btn-secondary" style="flex:1;" onclick="copyReceiptText()">Copy Text</button>
         <button class="btn btn-secondary" style="flex:1;" onclick="closeModal('receiptModal')">Close</button>
@@ -1192,8 +1195,7 @@
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: ACADEMY_INFO.name + ' Fee Receipt',
-              text: buildReceiptText(lastReceipt)
+              title: ACADEMY_INFO.name + ' Fee Receipt'
             });
             return;
           }
@@ -1204,25 +1206,30 @@
 
       const copiedImg = await copyReceiptImageToClipboard();
       if (copiedImg) {
-        showToast('Receipt PNG copied! Press Cmd+V in WhatsApp Web to attach image.');
+        showToast('Receipt image copied! Press Cmd+V in WhatsApp Web to attach.');
       } else {
-        showToast('Opening WhatsApp with receipt details...');
+        downloadReceiptImage('jpg');
+        showToast('Receipt JPG downloaded! Attach it in WhatsApp Web.');
       }
 
-      const text = encodeURIComponent(buildReceiptText(lastReceipt));
       const url = mode === 'web'
-        ? ('https://web.whatsapp.com/send?phone=' + phone + '&text=' + text)
-        : ('https://wa.me/' + phone + '?text=' + text);
+        ? ('https://web.whatsapp.com/send?phone=' + phone)
+        : ('https://wa.me/' + phone);
       window.open(url, '_blank');
     }
 
-    function downloadReceiptImage() {
-      if (!lastReceiptDataUrl || !lastReceipt) return;
+    function downloadReceiptImage(format = 'png') {
+      if (!lastReceipt) return;
+      const canvas = document.getElementById('receiptCanvas');
+      const ext = format === 'jpg' ? 'jpg' : 'png';
+      const dataUrl = format === 'jpg'
+        ? canvas.toDataURL('image/jpeg', 0.95)
+        : lastReceiptDataUrl;
       const a = document.createElement('a');
-      a.href = lastReceiptDataUrl;
-      a.download = getReceiptRef(lastReceipt) + '.png';
+      a.href = dataUrl;
+      a.download = getReceiptRef(lastReceipt) + '.' + ext;
       a.click();
-      showToast('Receipt PNG downloaded!');
+      showToast('Receipt ' + ext.toUpperCase() + ' downloaded!');
     }
 
     function printReceipt() {
